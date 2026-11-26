@@ -1,0 +1,58 @@
+1- Libraryler , extract ve join zateen hazır geliyor elleme
+2- t_client adında struct , içinde int id ve char *m , enum BSIZE MSIZE ve CSIZE oluştur , 1024, 64, 16*4096
+3- fatal fonksiyonu yaz sadece write ile fatal error yazıp exit 1 atacak
+4- void broadcast(int client_fd, int max_fd, fd_set write_fd_set, char *m) yaz
+    for ile broadcast_fd oluştur ve max_fd ye eşit olana kdr arttır
+       içeride FD_ISSET(broadcast_fd, &write_fd_set) && broadcast_fd != client_fd kontrolü yap ve send yap
+5- void clean(int max_fd, t_client *cls, fd_set active_fd_set) yaz
+    max fd ye gelene kadar for aç
+        if (FD_ISSET(client_fd, &active_fd_set)) ise ikisinide FD_CLR ye gönder ve kapat
+         if (cls[client_fd].m) yap ve varsa freele
+6- maine geç
+    ac 2 deilse hata yaz ve exit 1 at
+    int sockfd, client_fd, max_fd, ve id oluştur
+    unsigned int len oluştur
+    struct sockaddr_in servaddr, cli oluştur
+    sockfd ye tcp socker döndür kontrol et -1 se fatal at
+    configden familyi ipv4 yap
+    socker adresi htonl(2130706433) yap
+    portu htons ile av[1] yap
+    if ((bind(sockfd, (const struct sockaddr *)&servaddr, sizeof(servaddr))) != 0) yap ve fatal çağır
+    if (listen(sockfd, 10) != 0) yap ve fatal çağır
+    len = sizeof(cli) yap
+    t_client cls oluştur ve içine CSICE ver
+    fd_set türünden active_fd_set, read_ft_set ve write_fd_set oluştur
+    FD_ZERO(&active_fd_set) yap ve FT_SET(sockfd, &active_fd_set) yap
+    max_fd = sockfd yap ve id = 0 yap
+    while 1 aç
+        read, write ve activeleri birbirine eşitle
+        int active = select(max_fd + 1, &read_fd_set, &write_fd_set, NULL, NULL) yap ve -1 se clean ve fatal at
+        if (FD_ISSET(sockfd, &read_fd_set)) kontrolü yap
+            client_fd = accept(sockfd, (struct sockaddr *)&cli, &len) yap ve eğer sıfırdan büyükse
+                cls client_fd nin id sini arttır ve m sine NULL at
+                FD_SET(client_fd, &active_fd_set) yap
+                client_fd max_fd den büyükse clienti max yaz
+                MSIZE boyutunda m oluştur ve bzero yap
+                sprintf(m, "server: client %d just arrived\n", cls[client_fd].id) yap
+                broadcast(client_fd, max_fd, write_fd_set, m) yap
+        else se
+            client_fd max_fd ye gelene kadar for aç
+                 if (FD_ISSET(client_fd, &read_fd_set)) ise
+                    BSIZE boyunda buff aç ve bzero yap
+                    int bytes = recv(client_fd, buff, BSIZE - 1, 0) yap 
+                    bytes sıfırdan küçükse
+                        MSIZE boyunda m aç bzero yap
+                        sprintf(m, "server: client %d just left\n", cls[client_fd].id) yazdır
+                        broadcast(client_fd, max_fd, write_fd_set, m) yap
+                        FD_CLR(client_fd, &active_fd_set) ve client_fd yi kapat
+                        if (cls[client_fd].m) varsa freele ve NULL yap
+                    else ise
+                        *line aç ve NULL at
+                        cls[client_fd].m = str_join(cls[client_fd].m, buff) yap
+                        while(extract_message(&(cls[client_fd].m), &line)) aç
+                            MSIZE ve line uzunluğunda m aç ve bzero yap
+                            sprintf(m, "client %d: %s", cls[client_fd].id, line)
+                            broadcast(client_fd, max_fd, write_fd_set, m)
+                            line freele ve null at
+                            if (cls[client_fd].m[0] == '\0') böyleyse freele ve null at
+7- clean(max_fd, cls, active_fd_set) çağır ve sonlandır
